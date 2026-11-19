@@ -1,0 +1,12 @@
+name = "morew-examples"
+defaultTargets = ["Paper"]
+requiresModuleSystem = true
+reservoir = false
+
+[[lean_lib]]
+name = "Paper"
+
+[[require]]
+name = "morew"
+git = "https://github.com/dxogrp/morew.git"
+rev = "f242dd11444609c2d4de895946917bd545ce3854"
