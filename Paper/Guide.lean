@@ -9,11 +9,11 @@ public import Morew.Reformulation.Conic
 public import Morew.Reformulation.NLP
 
 /-!
-# Small examples for the user guide
+# Modeling and verified transformations
 
-These examples isolate modeling, transformation commands, and uses of the
-generated certificates. The applications in the other modules combine them.
-The constraint and substitution examples adapt Morew's public teaching examples.
+The examples in Section 2 of the paper: state a problem, introduce an objective
+bound, transfer an optimality proof, obtain a conic target, and supply a
+reusable representation rule.
 -/
 
 @[expose] public section
@@ -23,8 +23,7 @@ namespace Paper.Guide
 open Morew Real
 noncomputable section
 
-/-! ## A scalar model and its guarantees -/
-
+-- State the source problem.
 def simple (a : ℝ) :=
   problem (x : ℝ)
     let cost := exp x
@@ -33,31 +32,27 @@ def simple (a : ℝ) :=
 
 variable (a : ℝ)
 
-reformulation conicSimple : (simple a) := by
-  epigraph t at cost as bound
-  conic
-
-#printp conicSimple
-
-example : GlobalEquiv (simple a) (conicSimple a) := conicSimple.equiv a
-example : IsConic (conicSimple a) := conicSimple.isConic a
-example : (conicSimple.conicForm a).data.toProblem = conicSimple a :=
-  (conicSimple.conicForm a).represents
-
-example (z : FeasiblePoint (conicSimple a)) :
-    ((conicSimple.equiv a).backward.map z).val = z.val.1 := rfl
-
--- A script may stop at an intermediate problem and give the certificate an alias.
-reformulation bounded : (simple a) certificate simpleEquivBounded := by
+-- Introduce an upper bound on the objective.
+reformulation bounded : (simple a) := by
   epigraph t as bound
 
-reformulation conicBounded : (bounded a) := by
-  conic
+#printp bounded
 
-example : GlobalEquiv (simple a) (conicBounded a) :=
-  (simpleEquivBounded a).trans (conicBounded.equiv a)
+-- Introduce bounds using named terms and explicit expressions.
+def composite (lam : ℝ) :=
+  problem (x : ℝ)
+    let cost := exp x
+    minimize cost + lam * x ^ 2
 
--- Prove an optimum of the epigraph, then recover an optimum of the source.
+variable (lam : ℝ) (hlam : 0 ≤ lam)
+
+reformulation boundedCost : (composite lam) := by
+  epigraph t at cost as expBound
+  epigraph s at (x ^ 2) as squareBound
+
+#printp boundedCost
+
+-- Prove an optimum of the epigraph and recover the source optimum.
 theorem simple_optimum : (simple a).IsGlobalOptimum ⟨a, le_rfl⟩ := by
   let z : FeasiblePoint (bounded a) := ⟨(a, exp a), by
     change a ≤ a ∧ exp a ≤ exp a
@@ -68,155 +63,65 @@ theorem simple_optimum : (simple a).IsGlobalOptimum ⟨a, le_rfl⟩ := by
     exact (exp_le_exp.mpr y.property.1).trans y.property.2
   exact (bounded.equiv a).map_isGlobalOptimum_backward hz
 
-example : (simple a).HasFeasiblePoint ↔ (conicSimple a).HasFeasiblePoint :=
-  (conicSimple.equiv a).hasFeasiblePoint_iff
+example (z : FeasiblePoint (bounded a)) :
+    ((bounded.equiv a).backward.map z).val = z.val.1 := rfl
 
-example : (simple a).HasGlobalOptimum ↔ (conicSimple a).HasGlobalOptimum :=
-  (conicSimple.equiv a).hasGlobalOptimum_iff
-
-example (b : ℝ) :
-    (simple a).IsObjectiveLowerBound b ↔ (conicSimple a).IsObjectiveLowerBound b :=
-  (conicSimple.equiv a).isObjectiveLowerBound_iff b
-
-example : (simple a).IsUnbounded ↔ (conicSimple a).IsUnbounded :=
-  (conicSimple.equiv a).isUnbounded_iff
-
--- The mathematical transformation is also available without the script language.
-example : GlobalEquiv (simple a) (simple a).epigraph :=
-  epigraphEquiv (simple a)
-
-/-! ## Bounds on selected expressions -/
-
-def budgeted :=
-  problem (x y : ℝ)
-    let magnitude := |x|
-    minimize x ^ 2 + y
-    subject to budget : magnitude + y ^ 2 ≤ 10
-
-reformulation budgetedConic : budgeted := by
-  epigraph t at (x ^ 2) as objectiveBound
-  epigraph r at magnitude in budget as magnitudeBound
-  epigraph s at (y ^ 2) in budget as squareBound
+-- Certify the conic target and compose the two equivalences.
+reformulation conicBounded : (bounded a) := by
   conic
 
-#printp budgetedConic
-example : GlobalEquiv budgeted budgetedConic := budgetedConic.equiv
-example : IsConic budgetedConic := budgetedConic.isConic
+example : GlobalEquiv (simple a) (conicBounded a) :=
+  (bounded.equiv a).trans (conicBounded.equiv a)
 
-/-! ## Derived constraints, maximization, and constraint removal -/
+#printp conicBounded
 
-def logarithmic :=
-  problem (y x : ℝ)
-    let score := log x
-    maximize score
-    subject to
-      lower : 1 ≤ y
-      ordered : y ≤ x
+example : IsConic (conicBounded a) := conicBounded.isConic a
 
-theorem marginOfFeasible :
-    ∀ point, logarithmic.feasible point → 1 ≤ point.2 := by
-  intro point hp
-  exact hp.1.trans hp.2
+example : (conicBounded.conicForm a).data.toProblem = conicBounded a :=
+  (conicBounded.conicForm a).represents
 
-reformulation logarithmicConic : logarithmic := by
-  derive margin : 1 ≤ x using marginOfFeasible
-  hypograph t as logarithmBound
+/-! ## Reusing and extending rewriting rules -/
+
+namespace Rules
+
+-- Represent the absolute-deviation bound by two affine inequalities.
+def absoluteDeviation (center x : ℝ) : ℝ := |x - center|
+
+@[morew_conic, morew_nlp]
+def absoluteDeviationEpigraph (center : ℝ) :
+    EpigraphRepr (absoluteDeviation center) where
+  Auxiliary := Unit
+  target x t _ := x - center ≤ t ∧ -(x - center) ≤ t
+  source_iff_exists x t := Rewrite.absEpigraph.source_iff_exists (x - center) t
+
+-- Apply the representation explicitly within a reformulation.
+def fitting (center : ℝ) :=
+  problem (x t : ℝ)
+    minimize t
+    subject to deviation : absoluteDeviation center x ≤ t
+
+variable (center : ℝ)
+
+reformulation selected : (fitting center) := by
+  conic at deviation using absoluteDeviationEpigraph
   conic
 
--- The named selector lifts the same objective expression explicitly.
-reformulation selectedHypograph : logarithmic := by
-  derive margin : 1 ≤ x using marginOfFeasible
-  hypograph t at score as logarithmBound
+-- Use the same certificate as a mathematical theorem.
+example (center x t : ℝ) :
+    absoluteDeviation center x ≤ t ↔ x - center ≤ t ∧ -(x - center) ≤ t := by
+  simpa only [absoluteDeviationEpigraph, exists_const] using
+    (absoluteDeviationEpigraph center).source_iff_exists x t
+
+-- Registration also makes the rule available to automatic selection.
+reformulation automatic : (fitting center) := by
   conic
 
-example : GlobalEquiv logarithmic logarithmicConic := logarithmicConic.equiv
-example : IsConic logarithmicConic := logarithmicConic.isConic
-example : GlobalEquiv logarithmic selectedHypograph := selectedHypograph.equiv
+example : GlobalEquiv (fitting center) (selected center) := selected.equiv center
 
-def interval :=
-  problem (x : ℝ)
-    minimize x
-    subject to
-      lower : -1 ≤ x
-      upper : x ≤ 1
+example : (automatic.conicForm center).data.toProblem = automatic center :=
+  (automatic.conicForm center).represents
 
-reformulation intervalNLP : interval := by
-  derive absoluteBound : |x| ≤ 1 using (by
-    intro point hp
-    exact abs_le.mpr hp)
-  nlp at absoluteBound
-  rename absoluteBound_nlp_1 to duplicateUpper
-  remove at duplicateUpper
-  remove at absoluteBound_nlp_2 using (by
-    intro point retained
-    exact neg_le.mpr retained.1)
-  nlp
-
-#printp intervalNLP
-example : GlobalEquiv interval intervalNLP := intervalNLP.equiv
-example : IsSmoothNLP intervalNLP := intervalNLP.isSmoothNLP
-example : intervalNLP.nlpForm.data.toProblem = intervalNLP := intervalNLP.nlpForm.represents
-example (x : ℝ) : intervalNLP.feasible x ↔ -1 ≤ x ∧ x ≤ 1 := Iff.rfl
-
-/-! ## Coordinate coverage and choice of representatives -/
-
-def nonnegative :=
-  problem (x : ℝ)
-    minimize (x - 4) ^ 2
-    subject to nonneg : 0 ≤ x
-
-reformulation squared : nonnegative := by
-  substitute x := u ^ 2
-  nlp
-
-reformulation selectedSquare : nonnegative := by
-  substitute x := u ^ 2 via Substitution.square
-
-def squareCoverage : FeasibleSurjection nonnegative (fun u : ℝ => u ^ 2) where
-  preimage point := sqrt point.val
-  rightInverse point := sq_sqrt point.property
-
-reformulation suppliedSquare : nonnegative := by
-  substitute x := u ^ 2 using squareCoverage
-
--- Coverage needs only a right inverse on feasible points, not injectivity.
-example : GlobalEquiv nonnegative squared := squared.equiv
-example : GlobalEquiv nonnegative selectedSquare := selectedSquare.equiv
-example : GlobalEquiv nonnegative suppliedSquare := suppliedSquare.equiv
-example (u : FeasiblePoint squared) :
-    (squared.equiv.backward.map u).val = u.val ^ 2 := rfl
-
--- Select the nonnegative representative using the chosen square-root preimage.
-reformulation principalCoordinates : nonnegative := by
-  substitute x := u ^ 2
-  restrict branch : 0 ≤ u using
-    squareCoverage.restrictionImprovement (fun u => 0 ≤ u)
-      (fun point => sqrt_nonneg point.val)
-
-#printp principalCoordinates
-example : GlobalEquiv nonnegative principalCoordinates := principalCoordinates.equiv
-example (u : ℝ) (hu : principalCoordinates.feasible u) : sqrt (u ^ 2) = u :=
-  sqrt_sq hu
-
--- A restriction can improve the objective while changing the represented point.
-def maximum :=
-  problem (x : ℝ)
-    maximize x
-    subject to
-      lower : -1 ≤ x
-      upper : x ≤ 1
-
-def absoluteRepair : GlobalImprovement maximum
-    (maximum.addConstraint (fun x => 0 ≤ x)) where
-  map point := ⟨|point.val|,
-    ⟨⟨(by norm_num : (-1 : ℝ) ≤ 0).trans (abs_nonneg _), abs_le.mpr point.property⟩,
-      abs_nonneg _⟩⟩
-  objective_le point := le_abs_self point.val
-
-reformulation nonnegativeMaximum : maximum := by
-  restrict nonneg : 0 ≤ x using absoluteRepair
-
-example : GlobalEquiv maximum nonnegativeMaximum := nonnegativeMaximum.equiv
+end Rules
 
 end
 end Paper.Guide

@@ -13,7 +13,7 @@ public import Morew.Reformulation.Conic
 Minimize `log (∑ i, exp ((A x + b)ᵢ))` subject to `‖B x - d‖₂ ≤ R`.
 Introduce an objective bound `t` and auxiliary values `uᵢ`. The target has
 `((A x + b)ᵢ - t, 1, uᵢ) ∈ EXP`, `∑ i, uᵢ ≤ 1`, and `(R, B x - d) ∈ SOC`.
-The log-sum-exp requires `m > 0`; equivalence needs no sign assumption on `R`.
+The log-sum-exp requires `m > 0`; equivalence holds for every real `R`.
 Recovery discards `t` and `u`.
 
 Compose the log-sum-exp and norm recipes from

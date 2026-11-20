@@ -13,11 +13,12 @@ import Morew.Conic.PSD.Repr
 open Morew Real
 
 /-!
-Exact mathematical identities corresponding to the cited modeling formulas.
-The software correspondence is checked by source inspection at the linked commit;
-the proofs concern real-valued constraint formulas, not program execution,
-variable-bound metadata, or numerical initialization. The quotient identity is
-a textbook modeling case. All proofs reuse existing Morew results.
+# Mathematical formulas used in software rewrites
+
+The six modeling identities in Section 3.1 of the paper. Lean proves the
+real-valued formulas using Morew representation theorems. Source inspection
+establishes their correspondence with the cited CVXPY branches at the linked
+commit. The quotient identity comes from the MOSEK Modeling Cookbook.
 -/
 
 /-
@@ -71,7 +72,6 @@ example {n : Nat} (hn : 0 < n) (x : Fin n → ℝ) (t : ℝ) :
 /-
 [MOSEK §6.2.2](https://docs.mosek.com/modeling-cookbook/sdo.html#eigenvalue-optimization).
 [CVXPY lambda_max_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/dcp2cone/canonicalizers/lambda_max_canon.py#L29): real symmetric, unbatched input of positive dimension.
-The additional equations used when symmetry is not known are outside this case.
 -/
 example {n : Nat} (hn : 0 < n)
     (A : {A : Matrix (Fin n) (Fin n) ℝ // A.IsSymm}) (t : ℝ) :
