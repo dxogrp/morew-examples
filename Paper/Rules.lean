@@ -10,7 +10,7 @@ import Morew.Conic.SecondOrder.Repr
 import Morew.Conic.Exponential.Repr
 import Morew.Conic.PSD.Repr
 
-open Morew Real
+open Morew
 
 /-!
 # Mathematical formulas used in software rewrites
@@ -54,7 +54,7 @@ example {n : Nat} (x : Fin n → ℝ) (y t : ℝ) (hy : 0 < y) :
 with the first and third cone coordinates exchanged.
 [CVXPY exp_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/dcp2cone/canonicalizers/exp_canon.py#L27).
 -/
-example (x t : ℝ) : exp x ≤ t ↔ (x, 1, t) ∈ EXP := by
+example (x t : ℝ) : Real.exp x ≤ t ↔ (x, 1, t) ∈ EXP := by
   simpa only [Conic.Exponential.expEpigraph, exists_const] using
     Conic.Exponential.expEpigraph.source_iff_exists x t
 

@@ -20,13 +20,13 @@ reusable representation rule.
 
 namespace Paper.Guide
 
-open Morew Real
+open Morew
 noncomputable section
 
 -- State the source problem.
 def simple (a : ℝ) :=
   problem (x : ℝ)
-    let cost := exp x
+    let cost := Real.exp x
     minimize cost
     subject to lower : a ≤ x
 
@@ -41,7 +41,7 @@ reformulation bounded : (simple a) := by
 -- Introduce bounds using named terms and explicit expressions.
 def composite (lam : ℝ) :=
   problem (x : ℝ)
-    let cost := exp x
+    let cost := Real.exp x
     minimize cost + lam * x ^ 2
 
 variable (lam : ℝ) (hlam : 0 ≤ lam)
@@ -54,13 +54,13 @@ reformulation boundedCost : (composite lam) := by
 
 -- Prove an optimum of the epigraph and recover the source optimum.
 theorem simple_optimum : (simple a).IsGlobalOptimum ⟨a, le_rfl⟩ := by
-  let z : FeasiblePoint (bounded a) := ⟨(a, exp a), by
-    change a ≤ a ∧ exp a ≤ exp a
+  let z : FeasiblePoint (bounded a) := ⟨(a, Real.exp a), by
+    change a ≤ a ∧ Real.exp a ≤ Real.exp a
     exact ⟨le_rfl, le_rfl⟩⟩
   have hz : (bounded a).IsGlobalOptimum z := by
     intro y
-    change exp a ≤ y.val.2
-    exact (exp_le_exp.mpr y.property.1).trans y.property.2
+    change Real.exp a ≤ y.val.2
+    exact (Real.exp_le_exp.mpr y.property.1).trans y.property.2
   exact (bounded.equiv a).map_isGlobalOptimum_backward hz
 
 example (z : FeasiblePoint (bounded a)) :

@@ -13,9 +13,6 @@ public import Morew.Reformulation.NLP
 Minimize `(xy - 1)² + t` subject to `|x² - y| ≤ t`. Replace the absolute-value
 bound by `x² - y ≤ t` and `-(x² - y) ≤ t`, then certify the polynomial target
 as a smooth NLP. The variables and objective are unchanged.
-
-Adapted from Morew's first
-[NLP example](https://github.com/dxogrp/morew/blob/f242dd11444609c2d4de895946917bd545ce3854/Examples/GettingStarted/NLP.lean).
 -/
 
 @[expose] public section
@@ -28,10 +25,10 @@ noncomputable section
 def nonlinear :=
   problem (x y t : ℝ)
     minimize (x * y - 1) ^ 2 + t
-    subject to error : |x ^ 2 - y| ≤ t
+    subject to bound : |x ^ 2 - y| ≤ t
 
 reformulation smoothConstraints : nonlinear := by
-  nlp at error using Rewrite.absEpigraph
+  nlp at bound using Rewrite.absEpigraph
   nlp
 
 #printp smoothConstraints

@@ -24,13 +24,13 @@ This records the paper's calibration example, adapted from the
 
 namespace Paper.Calibration
 
-open Morew Real
+open Morew
 noncomputable section
 
 /-- Fit squared logarithmic residuals on the positive parameter domain. -/
 def calibration (a b c : Fin m → ℝ) :=
   problem (x y : ℝ)
-    minimize ∑ i, (a i * log x + b i * log y - c i) ^ 2
+    minimize ∑ i, (a i * Real.log x + b i * Real.log y - c i) ^ 2
     subject to
       positiveX : 0 < x
       positiveY : 0 < y
@@ -38,8 +38,8 @@ def calibration (a b c : Fin m → ℝ) :=
 variable (a b c : Fin m → ℝ)
 
 reformulation logEpigraphCalibration : (calibration a b c) := by
-  substitute x := exp u
-  substitute y := exp v
+  substitute x := Real.exp u
+  substitute y := Real.exp v
   epigraph t as residualBound
 
 #printp logEpigraphCalibration
@@ -62,7 +62,7 @@ example : (conicCalibration.conicForm a b c).data.toProblem = conicCalibration a
 
 example (z : FeasiblePoint (conicCalibration a b c)) :
     ((calibrationEquivConic a b c).backward.map z).val =
-      (exp z.val.1.1, exp z.val.1.2) := rfl
+      (Real.exp z.val.1.1, Real.exp z.val.1.2) := rfl
 
 end
 end Paper.Calibration
