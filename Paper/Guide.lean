@@ -5,15 +5,14 @@ SPDX-License-Identifier: Apache-2.0
 
 module
 
-public import Morew.Reformulation.Conic
-public import Morew.Reformulation.NLP
+public import Morew.Reformulation
 
 /-!
-# Modeling and verified transformations
+# Problem modeling and transformations
 
-The examples in Section 2 of the paper: state a problem, introduce an objective
-bound, transfer an optimality proof, obtain a conic target, and supply a
-reusable representation rule.
+The executable listings from Section 2 of the paper, in manuscript order.
+Printed outputs are checked against the displayed formulations. The final
+examples also check equivalence, target structure, and recovery.
 -/
 
 @[expose] public section
@@ -23,105 +22,200 @@ namespace Paper.Guide
 open Morew
 noncomputable section
 
--- State the source problem.
-def simple (a : ℝ) :=
+def minExp (a : ℝ) :=
   problem (x : ℝ)
     let cost := Real.exp x
     minimize cost
     subject to lower : a ≤ x
 
+/--
+info: problem (x : ℝ)
+  let cost := Real.exp x
+  minimize cost
+  subject to
+    lower : a ≤ x
+-/
+#guard_msgs in
+#printp minExp
+
 variable (a : ℝ)
 
--- Introduce an upper bound on the objective.
-reformulation bounded : (simple a) := by
-  epigraph t as bound
+reformulation epiMinExp : (minExp a) := by
+  epigraph t as epiBound
 
-#printp bounded
+/--
+info: problem (x t : ℝ)
+  let cost := Real.exp x
+  minimize t
+  subject to
+    lower : a ≤ x
+    epiBound : cost ≤ t
+-/
+#guard_msgs in
+#printp epiMinExp
 
--- Introduce bounds using named terms and explicit expressions.
-def composite (lam : ℝ) :=
+example : GlobalEquiv (minExp a) (epiMinExp a) := epiMinExp.equiv a
+
+def minExpPlusQuad (lam : ℝ) :=
   problem (x : ℝ)
-    let cost := Real.exp x
-    minimize cost + lam * x ^ 2
+    minimize Real.exp x + lam * x ^ 2
 
 variable (lam : ℝ) (hlam : 0 ≤ lam)
 
-reformulation boundedCost : (composite lam) := by
-  epigraph t at cost as expBound
-  epigraph s at (x ^ 2) as squareBound
+reformulation epiMinExpPlusQuad : (minExpPlusQuad lam) := by
+  epigraph t at (Real.exp x) as epiExp
+  epigraph s at (x ^ 2) as epiQuad
 
-#printp boundedCost
+/--
+info: problem (x t s : ℝ)
+  minimize t + lam * s
+  subject to
+    epiExp : Real.exp x ≤ t
+    epiQuad : x ^ 2 ≤ s
+-/
+#guard_msgs in
+#printp epiMinExpPlusQuad
 
--- Prove an optimum of the epigraph and recover the source optimum.
-theorem simple_optimum : (simple a).IsGlobalOptimum ⟨a, le_rfl⟩ := by
-  let z : FeasiblePoint (bounded a) := ⟨(a, Real.exp a), by
+theorem minExp_optimum :
+    (minExp a).IsGlobalOptimum ⟨a, le_rfl⟩ := by
+  let z : FeasiblePoint (epiMinExp a) := ⟨(a, Real.exp a), by
     change a ≤ a ∧ Real.exp a ≤ Real.exp a
     exact ⟨le_rfl, le_rfl⟩⟩
-  have hz : (bounded a).IsGlobalOptimum z := by
-    intro y
-    change Real.exp a ≤ y.val.2
-    exact (Real.exp_le_exp.mpr y.property.1).trans y.property.2
-  exact (bounded.equiv a).map_isGlobalOptimum_backward hz
+  have hz : (epiMinExp a).IsGlobalOptimum z := by
+    intro w
+    change Real.exp a ≤ w.val.2
+    exact (Real.exp_le_exp.mpr w.property.1).trans w.property.2
+  have h := (epiMinExp.equiv a).map_isGlobalOptimum_backward hz
+  exact h
 
-example (z : FeasiblePoint (bounded a)) :
-    ((bounded.equiv a).backward.map z).val = z.val.1 := rfl
-
--- Certify the conic target and compose the two equivalences.
-reformulation conicBounded : (bounded a) := by
+reformulation conicMinExp : (epiMinExp a) := by
   conic
 
-example : GlobalEquiv (simple a) (conicBounded a) :=
-  (bounded.equiv a).trans (conicBounded.equiv a)
+example : IsConic (conicMinExp a) := conicMinExp.isConic a
 
-#printp conicBounded
+/--
+info: problem (x t : ℝ)
+  let cost := Real.exp x
+  minimize t
+  subject to
+    lower : x - a ∈ ℝ₊
+    epiBound_conic_1 : (x, 1, t) ∈ EXP
+-/
+#guard_msgs in
+#printp conicMinExp
 
-example : IsConic (conicBounded a) := conicBounded.isConic a
+reformulation qconicMinExpPlusQuad : (minExpPlusQuad lam) := by
+  epigraph t at (Real.exp x) as epiExp
+  conic at epiExp
+  qconic
 
-example : (conicBounded.conicForm a).data.toProblem = conicBounded a :=
-  (conicBounded.conicForm a).represents
+/--
+info: problem (x t : ℝ)
+  minimize t + lam * x ^ 2
+  subject to
+    epiExp_conic_1 : (x, 1, t) ∈ EXP
+-/
+#guard_msgs in
+#printp qconicMinExpPlusQuad
 
-/-! ## Reusing and extending rewriting rules -/
-
-namespace Rules
-
--- Represent the absolute-deviation bound by two affine inequalities.
-def absoluteDeviation (center x : ℝ) : ℝ := |x - center|
-
-@[morew_conic, morew_nlp]
-def absoluteDeviationEpigraph (center : ℝ) :
-    EpigraphRepr (absoluteDeviation center) where
-  Auxiliary := Unit
-  target x t _ := x - center ≤ t ∧ -(x - center) ≤ t
-  source_iff_exists x t := Rewrite.absEpigraph.source_iff_exists (x - center) t
-
--- Apply the representation explicitly within a reformulation.
-def fitting (center : ℝ) :=
+def absQuadBound :=
   problem (x t : ℝ)
     minimize t
-    subject to deviation : absoluteDeviation center x ≤ t
+    subject to bound : |x ^ 2 - 1| ≤ t
 
-variable (center : ℝ)
+reformulation nlpAbsQuadBound : absQuadBound := by
+  nlp at bound
+  nlp
 
-reformulation selected : (fitting center) := by
-  conic at deviation using absoluteDeviationEpigraph
+/--
+info: problem (x t : ℝ)
+  minimize t
+  subject to
+    bound_nlp_1 : x ^ 2 - 1 ≤ t
+    bound_nlp_2 : -(x ^ 2 - 1) ≤ t
+-/
+#guard_msgs in
+#printp nlpAbsQuadBound
+
+def absDeviation (c x : ℝ) : ℝ := |x - c|
+
+@[morew_conic, morew_nlp]
+def absDeviationEpi (c : ℝ) :
+    EpigraphRepr (absDeviation c) where
+  Auxiliary := Unit
+  target x t _ := x - c ≤ t ∧ -(x - c) ≤ t
+  source_iff_exists x t := Rewrite.absEpigraph.source_iff_exists (x - c) t
+
+def absDeviationMin (c : ℝ) :=
+  problem (x t : ℝ)
+    minimize t
+    subject to deviation : absDeviation c x ≤ t
+
+variable (c : ℝ)
+
+reformulation absDeviationMinConic : (absDeviationMin c) := by
+  conic at deviation using absDeviationEpi
   conic
 
--- Use the same certificate as a mathematical theorem.
-example (center x t : ℝ) :
-    absoluteDeviation center x ≤ t ↔ x - center ≤ t ∧ -(x - center) ≤ t := by
-  simpa only [absoluteDeviationEpigraph, exists_const] using
-    (absoluteDeviationEpigraph center).source_iff_exists x t
+/--
+info: problem (x t : ℝ)
+  minimize t
+  subject to
+    deviation_conic_1 : t - (x - c) ∈ ℝ₊
+    deviation_conic_2 : t + (x - c) ∈ ℝ₊
+-/
+#guard_msgs in
+#printp absDeviationMinConic
 
--- Registration also makes the rule available to automatic selection.
-reformulation automatic : (fitting center) := by
+example (c x t : ℝ) :
+    absDeviation c x ≤ t ↔ x - c ≤ t ∧ -(x - c) ≤ t := by
+  simpa only [absDeviationEpi, exists_const] using
+    (absDeviationEpi c).source_iff_exists x t
+
+/-! Additional checks for the certificates described in the text. -/
+
+example : GlobalEquiv (minExpPlusQuad lam) (epiMinExpPlusQuad lam) :=
+  epiMinExpPlusQuad.equiv lam hlam
+
+example (z : FeasiblePoint (epiMinExp a)) :
+    ((epiMinExp.equiv a).backward.map z).val = z.val.1 := rfl
+
+example : GlobalEquiv (minExp a) (conicMinExp a) :=
+  (epiMinExp.equiv a).trans (conicMinExp.equiv a)
+
+example : (conicMinExp.conicForm a).data.toProblem = conicMinExp a :=
+  (conicMinExp.conicForm a).represents
+
+example : GlobalEquiv (minExpPlusQuad lam) (qconicMinExpPlusQuad lam) :=
+  qconicMinExpPlusQuad.equiv lam
+
+example : IsQuadConic (qconicMinExpPlusQuad lam) :=
+  qconicMinExpPlusQuad.isQuadConic lam hlam
+
+example : (qconicMinExpPlusQuad.quadConicForm lam hlam).data.toProblem =
+    qconicMinExpPlusQuad lam :=
+  (qconicMinExpPlusQuad.quadConicForm lam hlam).represents
+
+example : GlobalEquiv absQuadBound nlpAbsQuadBound := nlpAbsQuadBound.equiv
+example : IsSmoothNLP nlpAbsQuadBound := nlpAbsQuadBound.isSmoothNLP
+example : nlpAbsQuadBound.nlpForm.data.toProblem = nlpAbsQuadBound :=
+  nlpAbsQuadBound.nlpForm.represents
+
+example : GlobalEquiv (absDeviationMin c) (absDeviationMinConic c) :=
+  absDeviationMinConic.equiv c
+
+example : IsConic (absDeviationMinConic c) := absDeviationMinConic.isConic c
+
+-- Registration also makes the custom representation available automatically.
+reformulation absDeviationMinAutomatic : (absDeviationMin c) := by
   conic
 
-example : GlobalEquiv (fitting center) (selected center) := selected.equiv center
+example : GlobalEquiv (absDeviationMin c) (absDeviationMinAutomatic c) :=
+  absDeviationMinAutomatic.equiv c
 
-example : (automatic.conicForm center).data.toProblem = automatic center :=
-  (automatic.conicForm center).represents
-
-end Rules
+example : (absDeviationMinAutomatic.conicForm c).data.toProblem =
+    absDeviationMinAutomatic c :=
+  (absDeviationMinAutomatic.conicForm c).represents
 
 end
 end Paper.Guide
