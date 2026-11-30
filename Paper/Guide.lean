@@ -10,9 +10,7 @@ public import Morew.Reformulation
 /-!
 # Problem modeling and transformations
 
-The executable listings from Section 2 of the paper, in manuscript order.
-Printed outputs are checked against the displayed formulations. The final
-examples also check equivalence, target structure, and recovery.
+Executable examples with checked printed outputs and certificates.
 -/
 
 @[expose] public section
@@ -21,6 +19,8 @@ namespace Paper.Guide
 
 open Morew
 noncomputable section
+
+/-! ## Problem declarations -/
 
 def minExp (a : ℝ) :=
   problem (x : ℝ)
@@ -37,6 +37,8 @@ info: problem (x : ℝ)
 -/
 #guard_msgs in
 #printp minExp
+
+/-! ## Reduction syntax -/
 
 variable (a : ℝ)
 
@@ -55,6 +57,8 @@ info: problem (x t : ℝ)
 #printp epiMinExp
 
 example : GlobalEquiv (minExp a) (epiMinExp a) := epiMinExp.equiv a
+
+/-! ### Subexpressions -/
 
 def minExpPlusQuad (lam : ℝ) :=
   problem (x : ℝ)
@@ -76,6 +80,8 @@ info: problem (x t s : ℝ)
 #guard_msgs in
 #printp epiMinExpPlusQuad
 
+/-! ## Certificates -/
+
 theorem minExp_optimum :
     (minExp a).IsGlobalOptimum ⟨a, le_rfl⟩ := by
   let z : FeasiblePoint (epiMinExp a) := ⟨(a, Real.exp a), by
@@ -87,6 +93,8 @@ theorem minExp_optimum :
     exact (Real.exp_le_exp.mpr w.property.1).trans w.property.2
   have h := (epiMinExp.equiv a).map_isGlobalOptimum_backward hz
   exact h
+
+/-! ## Target formulations -/
 
 reformulation conicMinExp : (epiMinExp a) := by
   conic
@@ -137,6 +145,8 @@ info: problem (x t : ℝ)
 #guard_msgs in
 #printp nlpAbsQuadBound
 
+/-! ## Constraint representations -/
+
 def absDeviation (c x : ℝ) : ℝ := |x - c|
 
 @[morew_conic, morew_nlp]
@@ -145,6 +155,8 @@ def absDeviationEpi (c : ℝ) :
   Auxiliary := Unit
   target x t _ := x - c ≤ t ∧ -(x - c) ≤ t
   source_iff_exists x t := Rewrite.absEpigraph.source_iff_exists (x - c) t
+
+/-! ### Use in reformulations -/
 
 def absDeviationMin (c : ℝ) :=
   problem (x t : ℝ)
@@ -167,12 +179,14 @@ info: problem (x t : ℝ)
 #guard_msgs in
 #printp absDeviationMinConic
 
+/-! ### Use in proofs -/
+
 example (c x t : ℝ) :
     absDeviation c x ≤ t ↔ x - c ≤ t ∧ -(x - c) ≤ t := by
   simpa only [absDeviationEpi, exists_const] using
     (absDeviationEpi c).source_iff_exists x t
 
-/-! Additional checks for the certificates described in the text. -/
+/-! ## Additional certificate checks -/
 
 example : GlobalEquiv (minExpPlusQuad lam) (epiMinExpPlusQuad lam) :=
   epiMinExpPlusQuad.equiv lam hlam
