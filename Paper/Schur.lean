@@ -12,7 +12,7 @@ open Morew Morew.Conic
 noncomputable section
 
 /-- Exact Schur-complement representation. -/
-def schurCertificate {m n : Nat} (A : SymmMatrix m) (hA : A.toMatrix.PosDef) :
+def schurRepr {m n : Nat} (A : SymmMatrix m) (hA : A.toMatrix.PosDef) :
     ConstraintRepr (fun p : Matrix (Fin m) (Fin n) ℝ × ℝ =>
       (Matrix.diagonal (fun _ : Fin n => p.2) - p.1.transpose * A.toMatrix⁻¹ * p.1).PosSemidef) :=
   .ofIff (fun p =>
@@ -24,7 +24,7 @@ def schurCertificate {m n : Nat} (A : SymmMatrix m) (hA : A.toMatrix.PosDef) :
         (SymmMatrix.ofMatrix (Matrix.diagonal (fun _ : Fin n => p.2))
           (Matrix.isSymm_diagonal _)) hA)
 
-def schurModel (A : SymmMatrix 2) :=
+def schur (A : SymmMatrix 2) :=
   problem (B : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ)
     minimize t
     subject to
@@ -32,13 +32,13 @@ def schurModel (A : SymmMatrix 2) :=
 
 variable (A : SymmMatrix 2) (hA : A.toMatrix.PosDef)
 
-reformulation schurConic : (schurModel A) := by
-  conic at schur using schurCertificate
+reformulation schurConic : (schur A) := by
+  conic at schur using schurRepr
   conic
 
 #printp schurConic
 
-example : GlobalEquiv (schurModel A) (schurConic A) := schurConic.equiv A hA
+example : GlobalEquiv (schur A) (schurConic A) := schurConic.equiv A hA
 example : IsConic (schurConic A) := schurConic.isConic A
 example : (schurConic.conicForm A).data.toProblem = schurConic A :=
   (schurConic.conicForm A).represents

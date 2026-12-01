@@ -13,7 +13,7 @@ ridge regression.
 open Morew Matrix
 noncomputable section
 
-def source (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
+def ridge (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
     (C : Matrix (Fin k) (Fin n) ℝ) (d : Fin k → ℝ) (lam : ℝ) :=
   problem (x : Fin n → ℝ)
     let loss := Fn.norm2 (A *ᵥ x - b) ^ 2
@@ -24,50 +24,50 @@ def source (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
 variable (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
   (C : Matrix (Fin k) (Fin n) ℝ) (d : Fin k → ℝ) (lam : ℝ)
 
-reformulation smoothTarget : (source A b C d lam) := by
+reformulation ridgeNLP : (ridge A b C d lam) := by
   nlp
 
-#printp smoothTarget
+#printp ridgeNLP
 
-example : GlobalEquiv (source A b C d lam) (smoothTarget A b C d lam) :=
-  smoothTarget.equiv A b C d lam
+example : GlobalEquiv (ridge A b C d lam) (ridgeNLP A b C d lam) :=
+  ridgeNLP.equiv A b C d lam
 
-example : IsSmoothNLP (smoothTarget A b C d lam) :=
-  smoothTarget.isSmoothNLP A b C d lam
+example : IsSmoothNLP (ridgeNLP A b C d lam) :=
+  ridgeNLP.isSmoothNLP A b C d lam
 
-example : (smoothTarget.nlpForm A b C d lam).data.toProblem = smoothTarget A b C d lam :=
-  (smoothTarget.nlpForm A b C d lam).represents
+example : (ridgeNLP.nlpForm A b C d lam).data.toProblem = ridgeNLP A b C d lam :=
+  (ridgeNLP.nlpForm A b C d lam).represents
 
-example (z : FeasiblePoint (smoothTarget A b C d lam)) :
-    ((smoothTarget.equiv A b C d lam).backward.map z).val = z.val := rfl
+example (z : FeasiblePoint (ridgeNLP A b C d lam)) :
+    ((ridgeNLP.equiv A b C d lam).backward.map z).val = z.val := rfl
 
 variable (hlam : 0 ≤ lam)
 
-reformulation quadraticTarget : (source A b C d lam) := by
+reformulation ridgeQuadConic : (ridge A b C d lam) := by
   qconic
 
-#printp quadraticTarget
+#printp ridgeQuadConic
 
-reformulation conicTarget : (source A b C d lam) := by
+reformulation ridgeConic : (ridge A b C d lam) := by
   epigraph t at loss as lossBound
   epigraph s at penalty as penaltyBound
   conic
 
-#printp conicTarget
+#printp ridgeConic
 
-example : GlobalEquiv (source A b C d lam) (quadraticTarget A b C d lam) :=
-  quadraticTarget.equiv A b C d lam
+example : GlobalEquiv (ridge A b C d lam) (ridgeQuadConic A b C d lam) :=
+  ridgeQuadConic.equiv A b C d lam
 
-example : GlobalEquiv (source A b C d lam) (conicTarget A b C d lam) :=
-  conicTarget.equiv A b C d lam hlam
+example : GlobalEquiv (ridge A b C d lam) (ridgeConic A b C d lam) :=
+  ridgeConic.equiv A b C d lam hlam
 
-example : IsQuadConic (quadraticTarget A b C d lam) :=
-  quadraticTarget.isQuadConic A b C d lam hlam
+example : IsQuadConic (ridgeQuadConic A b C d lam) :=
+  ridgeQuadConic.isQuadConic A b C d lam hlam
 
-example : IsConic (conicTarget A b C d lam) := conicTarget.isConic A b C d lam
+example : IsConic (ridgeConic A b C d lam) := ridgeConic.isConic A b C d lam
 
-example (z : FeasiblePoint (quadraticTarget A b C d lam)) :
-    ((quadraticTarget.equiv A b C d lam).backward.map z).val = z.val := rfl
+example (z : FeasiblePoint (ridgeQuadConic A b C d lam)) :
+    ((ridgeQuadConic.equiv A b C d lam).backward.map z).val = z.val := rfl
 
-example (z : FeasiblePoint (conicTarget A b C d lam)) :
-    ((conicTarget.equiv A b C d lam hlam).backward.map z).val = z.val.1.1 := rfl
+example (z : FeasiblePoint (ridgeConic A b C d lam)) :
+    ((ridgeConic.equiv A b C d lam hlam).backward.map z).val = z.val.1.1 := rfl
