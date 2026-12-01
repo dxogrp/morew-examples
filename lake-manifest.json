@@ -7,10 +7,10 @@
       "type": "git",
       "subDir": null,
       "scope": "",
-      "rev": "f242dd11444609c2d4de895946917bd545ce3854",
+      "rev": "dab300ec55e10779efc80314c75e76b448ec42cb",
       "name": "morew",
       "manifestFile": "lake-manifest.json",
-      "inputRev": "f242dd11444609c2d4de895946917bd545ce3854",
+      "inputRev": "dab300ec55e10779efc80314c75e76b448ec42cb",
       "inherited": false,
       "configFile": "lakefile.toml"
     },
