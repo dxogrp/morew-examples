@@ -1,30 +1,14 @@
-/-
-Copyright 2026 Hao Zhu
-SPDX-License-Identifier: Apache-2.0
--/
-
 module
 
-public import Morew.Reformulation.Conic
-public import Morew.Reformulation.NLP
+import Morew.Reformulation.Conic
+import Morew.Reformulation.NLP
 
 /-!
 # Three reformulations of ridge regression
 
-A compact adaptation of [Morew's ridge example](https://github.com/dxogrp/morew/blob/f242dd11444609c2d4de895946917bd545ce3854/Examples/Applications/RidgeReg.lean).
-Minimize `‖A x - b‖₂² + λ ‖x‖₂²` subject to `C x = d`, with real `λ`.
-The quadratic-conic and conic paths use `λ ≥ 0`.
-
-The NLP and quadratic-conic scripts keep the objective and the variable `x`.
-The conic script introduces bounds `t` and `s`, minimizes `t + λ s`, and adds
-`(t, 1/2, A x - b) ∈ RSOC` and `(s, 1/2, x) ∈ RSOC`.
-All retain the equality constraint; recovery projects onto `x`.
-The NLP path certifies smoothness for any real `λ`.
+Smooth NLP, quadratic-conic, and conic formulations of constrained
+ridge regression.
 -/
-
-@[expose] public section
-
-namespace Paper.Ridge
 
 open Morew Matrix
 noncomputable section
@@ -87,6 +71,3 @@ example (z : FeasiblePoint (quadraticTarget A b C d lam)) :
 
 example (z : FeasiblePoint (conicTarget A b C d lam)) :
     ((conicTarget.equiv A b C d lam hlam).backward.map z).val = z.val.1.1 := rfl
-
-end
-end Paper.Ridge

@@ -1,10 +1,9 @@
-module  -- shake: keep-all --deprecated_module: ignore
+module
 
-public import Paper.Guide
-public import Paper.Rules
-public import Paper.Calibration
-public import Paper.Ridge
-public import Paper.Lasso
-public import Paper.LogSumExp
-public import Paper.Schur
-public import Paper.Nonlinear
+import Paper.Guide
+import Paper.RobustCalibration
+import Paper.CovarianceCompletion
+import Paper.Ridge
+import Paper.Lasso
+import Paper.Rules
+import Paper.Schur

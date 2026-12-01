@@ -1,8 +1,3 @@
-/-
-Copyright 2026 Hao Zhu
-SPDX-License-Identifier: Apache-2.0
--/
-
 module
 
 import Morew.Rewrite.Polyhedral
@@ -15,10 +10,8 @@ open Morew
 /-!
 # Mathematical formulas used in software rewrites
 
-The six modeling identities in Section 3.1 of the paper. Lean proves the
-real-valued formulas using Morew representation theorems. Source inspection
-establishes their correspondence with the cited CVXPY branches at the linked
-commit. The quotient identity comes from the MOSEK Modeling Cookbook.
+Verified modeling identities corresponding to MOSEK formulations and
+selected CVXPY canonicalizers.
 -/
 
 /-
