@@ -1,21 +1,12 @@
-/-
-Copyright 2026 Hao Zhu
-SPDX-License-Identifier: Apache-2.0
--/
-
 module
 
-public import Morew.Reformulation
+import Morew.Reformulation
 
 /-!
 # Problem modeling and transformations
 
 Executable examples with checked printed outputs and certificates.
 -/
-
-@[expose] public section
-
-namespace Paper.Guide
 
 open Morew
 noncomputable section
@@ -230,6 +221,3 @@ example : GlobalEquiv (absDeviationMin c) (absDeviationMinAutomatic c) :=
 example : (absDeviationMinAutomatic.conicForm c).data.toProblem =
     absDeviationMinAutomatic c :=
   (absDeviationMinAutomatic.conicForm c).represents
-
-end
-end Paper.Guide

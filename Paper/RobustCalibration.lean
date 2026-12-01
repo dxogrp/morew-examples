@@ -1,11 +1,6 @@
-/-
-Copyright 2026 Hao Zhu
-SPDX-License-Identifier: Apache-2.0
--/
-
 module
 
-public import Morew.Reformulation.Conic
+import Morew.Reformulation.Conic
 
 /-!
 # Robust multiplicative calibration
@@ -13,10 +8,6 @@ public import Morew.Reformulation.Conic
 Huber fitting of logarithmic residuals, with a conic reformulation and
 checks of equivalence, conic structure, and recovery.
 -/
-
-@[expose] public section
-
-namespace Paper.RobustCalibration
 
 open Morew
 noncomputable section
@@ -58,6 +49,3 @@ example (z : FeasiblePoint (conicRobustCalibration a b c M))
     (robustCalibration a b c M).IsGlobalOptimum
       ((conicRobustCalibration.equiv a b c M hM).backward.map z) :=
   (conicRobustCalibration.equiv a b c M hM).map_isGlobalOptimum_backward hz
-
-end
-end Paper.RobustCalibration

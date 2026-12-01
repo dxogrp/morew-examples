@@ -1,11 +1,6 @@
-/-
-Copyright 2026 Hao Zhu
-SPDX-License-Identifier: Apache-2.0
--/
-
 module
 
-public import Morew.Reformulation.Conic
+import Morew.Reformulation.Conic
 
 /-!
 # Maximum-determinant matrix completion
@@ -13,10 +8,6 @@ public import Morew.Reformulation.Conic
 Log-determinant maximization with two conic reformulations and checks of
 equivalence, conic structure, and recovery.
 -/
-
-@[expose] public section
-
-namespace Paper.CovarianceCompletion
 
 open Morew
 noncomputable section
@@ -89,6 +80,3 @@ example (z : FeasiblePoint (maxDetReduced a b))
 -- The finite family of exponential constraints is stored as one row.
 example : (maxDetConic.conicForm a b).data.rowCount = 7 := rfl
 example : (maxDetReduced.conicForm a b).data.rowCount = 6 := rfl
-
-end
-end Paper.CovarianceCompletion
