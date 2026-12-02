@@ -8,15 +8,13 @@ import Morew.Conic.PSD.Repr
 open Morew
 
 /-!
-# Mathematical formulas used in software rewrites
+# Constraint representations
 
-Verified modeling identities corresponding to MOSEK formulations and
-selected CVXPY canonicalizers.
+Equivalence checks for epigraph, hypograph, and graph representations.
 -/
 
 /-
 [MOSEK §2.2.2](https://docs.mosek.com/modeling-cookbook/linear.html#absolute-value).
-[CVXPY abs_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/eliminate_pwl/canonicalizers/abs_canon.py#L23): real scalar input.
 -/
 example (x t : ℝ) : |x| ≤ t ↔ x ≤ t ∧ -x ≤ t := by
   simpa only [Rewrite.absEpigraph, exists_const] using
@@ -24,14 +22,11 @@ example (x t : ℝ) : |x| ≤ t ↔ x ≤ t ∧ -x ≤ t := by
 
 /-
 [MOSEK §3.2.2](https://docs.mosek.com/modeling-cookbook/cqo.html#euclidean-norms).
-[CVXPY _pnorm_p2_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/dcp2cone/canonicalizers/pnorm_canon.py#L36): real vector input, p=2, axis=None.
-This helper serves both pnorm_exact_canon and pnorm_approx_canon when p=2.
-The mathematical theorem also covers an empty vector.
 -/
 example {n : Nat} (x : Fin n → ℝ) (t : ℝ) :
     Fn.norm2 x ≤ t ↔ (t, x) ∈ SOC n := by
-  simpa only [Conic.SecondOrder.fnNorm2Epigraph, Conic.SecondOrder.normEpigraph,
-    exists_const] using
+  simpa only [Conic.SecondOrder.fnNorm2Epigraph,
+    Conic.SecondOrder.normEpigraph, exists_const] using
     Conic.SecondOrder.fnNorm2Epigraph.source_iff_exists x t
 
 /-
@@ -45,7 +40,6 @@ example {n : Nat} (x : Fin n → ℝ) (y t : ℝ) (hy : 0 < y) :
 /-
 [MOSEK §5.2.1](https://docs.mosek.com/modeling-cookbook/expo.html#exponential),
 with the first and third cone coordinates exchanged.
-[CVXPY exp_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/dcp2cone/canonicalizers/exp_canon.py#L27).
 -/
 example (x t : ℝ) : Real.exp x ≤ t ↔ (x, 1, t) ∈ EXP := by
   simpa only [Conic.Exponential.expEpigraph, exists_const] using
@@ -54,20 +48,44 @@ example (x t : ℝ) : Real.exp x ≤ t ↔ (x, 1, t) ∈ EXP := by
 /-
 [MOSEK §5.2.6](https://docs.mosek.com/modeling-cookbook/expo.html#log-sum-exp),
 with the same coordinate exchange and a nonempty vector.
-[CVXPY log_sum_exp_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/dcp2cone/canonicalizers/log_sum_exp_canon.py#L26): nonempty real vector, axis=None.
-It applies exp_canon to x-t and bounds the sum of the resulting auxiliaries by one.
 -/
 example {n : Nat} (hn : 0 < n) (x : Fin n → ℝ) (t : ℝ) :
     Fn.logSumExp x ≤ t ↔
-      ∃ u : Fin n → ℝ, (∀ i, (x i - t, 1, u i) ∈ EXP) ∧ (∑ i, u i) ≤ 1 :=
+      ∃ u : Fin n → ℝ,
+        (∀ i, (x i - t, 1, u i) ∈ EXP) ∧ (∑ i, u i) ≤ 1 :=
   (Conic.Exponential.logSumExpEpigraph hn).source_iff_exists x t
 
 /-
 [MOSEK §6.2.2](https://docs.mosek.com/modeling-cookbook/sdo.html#eigenvalue-optimization).
-[CVXPY lambda_max_canon](https://github.com/cvxpy/cvxpy/blob/261539f84a75cc6e1b99a320548679a6bfd43b78/cvxpy/reductions/dcp2cone/canonicalizers/lambda_max_canon.py#L29): real symmetric, unbatched input of positive dimension.
 -/
 example {n : Nat} (hn : 0 < n)
     (A : {A : Matrix (Fin n) (Fin n) ℝ // A.IsSymm}) (t : ℝ) :
-    Fn.lambdaMax A.1 ≤ t ↔ (t • (1 : Matrix (Fin n) (Fin n) ℝ) - A.1).PosSemidef := by
+    Fn.lambdaMax A.1 ≤ t ↔
+      (t • (1 : Matrix (Fin n) (Fin n) ℝ) - A.1).PosSemidef := by
   simpa only [Conic.Spectral.lambdaMaxEpigraph, exists_const] using
     (Conic.Spectral.lambdaMaxEpigraph hn).source_iff_exists A t
+
+/- The log-hypograph representation. -/
+example (x t : ℝ) (hx : 0 < x) :
+    t ≤ Real.log x ↔ (t, 1, x) ∈ EXP := by
+  simpa only [Conic.Exponential.logHypograph, exists_const] using
+    Conic.Exponential.logHypograph.source_iff_exists ⟨x, hx⟩ t
+
+/- The square-root graph on nonnegative inputs. -/
+def sqrtGraph :
+    GraphRepr (fun x : {x : ℝ // 0 ≤ x} => Real.sqrt x.1) where
+  Auxiliary := Unit
+  target x y _ := 0 ≤ y ∧ y ^ 2 = x.1
+  source_iff_exists x y := by
+    simp only [exists_const]
+    constructor
+    · intro h
+      subst y
+      exact ⟨Real.sqrt_nonneg _, Real.sq_sqrt x.2⟩
+    · rintro ⟨hy, h⟩
+      rw [← h, Real.sqrt_sq_eq_abs, abs_of_nonneg hy]
+
+example (x y : ℝ) (hx : 0 ≤ x) :
+    y = Real.sqrt x ↔ 0 ≤ y ∧ y ^ 2 = x := by
+  simpa only [sqrtGraph, exists_const] using
+    sqrtGraph.source_iff_exists ⟨x, hx⟩ y
