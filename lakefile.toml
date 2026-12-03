@@ -9,4 +9,4 @@ name = "Paper"
 [[require]]
 name = "morew"
 git = "https://github.com/dxogrp/morew.git"
-rev = "dab300ec55e10779efc80314c75e76b448ec42cb"
+rev = "v0.4.0"
